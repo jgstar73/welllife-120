@@ -1,0 +1,18 @@
+/PLAN.md
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+.env *
+!.env.example
+!.env copy.example
+.venv-domestic/
+outputs/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+/extra-domestic-llms/
+node_modules/
+PROJECTS.md
