@@ -6,17 +6,17 @@ from fastapi import FastAPI
 from fastapi import Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from google import genai
+from openai import OpenAI
 from pydantic import BaseModel
 
 # 1. .env 파일에서 환경변수 불러오기
 load_dotenv()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
 
-# 2. Gemini 클라이언트 안전하게 초기화
-client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
+# 2. OpenAI 클라이언트 안전하게 초기화
+client = OpenAI(api_key=OPENAI_API_KEY) if OPENAI_API_KEY else None
 
 app = FastAPI(title="WellLife 120 API")
 
@@ -99,25 +99,28 @@ def ai_consult(body: AiQuestion):
     if not question:
         return {"answer": "건강 고민이나 질문을 먼저 입력해 주세요."}
 
-    if not client or not GEMINI_API_KEY:
+    if not client or not OPENAI_API_KEY:
         return {
-            "answer": "GEMINI_API_KEY가 비어 있습니다. .env 파일이나 Render의 Environment 설정을 확인한 뒤 서버를 재시작해 주세요."
+            "answer": "OPENAI_API_KEY가 비어 있습니다. .env 파일이나 Render의 Environment 설정을 확인한 뒤 서버를 재시작해 주세요."
         }
 
-    prompt = f"""
-당신은 120세 장수 시대를 대비하는 친절한 웰빙 건강 관리사입니다.
-특정 브랜드를 직접 언급하지 말고, 사용자의 고민에 대해
-1) 추천 영양소 2) 도움 되는 음식 3) 일상 관리 팁
-을 5~6줄 이내로 쉽고 따뜻하게 답변해 주세요.
-
-사용자 고민: {question}
-"""
     try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
+        response = client.chat.completions.create(
+            model=OPENAI_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "당신은 120세 장수 시대를 대비하는 친절한 웰빙 건강 관리사입니다. "
+                        "특정 브랜드를 직접 언급하지 말고, 사용자의 고민에 대해 "
+                        "1) 추천 영양소 2) 도움 되는 음식 3) 일상 관리 팁 "
+                        "을 5~6줄 이내로 쉽고 따뜻하게 답변해 주세요."
+                    ),
+                },
+                {"role": "user", "content": question},
+            ],
         )
-        return {"answer": response.text}
+        return {"answer": response.choices[0].message.content}
     except Exception as e:
-        print(f"[Gemini 오류] {type(e).__name__}: {e}")
+        print(f"[OpenAI 오류] {type(e).__name__}: {e}")
         return {"answer": f"AI 상담 중 오류가 발생했습니다. ({type(e).__name__}: {e})"}
